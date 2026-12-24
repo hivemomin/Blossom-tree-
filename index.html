@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Blossom Tree</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--night:#1b0f2e;--plum:#2e1a47;--pink:#ff8fb8;--petal:#fff0f5;--leaf:#9ee6b4;--honey:#ffcf70;--soft:#bda8d4}
+*{box-sizing:border-box;margin:0}
+body{font-family:Nunito,system-ui,sans-serif;background:radial-gradient(circle at 50% 18%,#4a2766,var(--night) 62%) fixed;color:var(--petal);padding:16px 16px calc(96px + env(safe-area-inset-bottom));max-width:480px;margin:auto;min-height:100vh}
+h1,h2,.big{font-family:Fraunces,Georgia,serif}h2{margin:8px 0 6px;font-size:26px}
+p,small{color:var(--soft)}
+.big{font-size:44px;text-align:center}.center{text-align:center}
+svg.tree{width:100%;max-height:44vh;display:block}
+.bloom{transform-box:fill-box;transform-origin:center;transform:scale(0);transition:transform .5s cubic-bezier(.3,1.6,.5,1)}.bloom.on{transform:scale(1)}
+.fall{position:fixed;top:-20px;width:11px;height:14px;border-radius:80% 0 80% 0;background:var(--pink);pointer-events:none;animation:fall 2.4s ease-in forwards}
+@keyframes fall{to{transform:translate(40px,105vh) rotate(520deg);opacity:.2}}
+.bar{height:10px;border-radius:9px;background:#ffffff1c;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--leaf),var(--pink))}
+button{font:800 15px Nunito,sans-serif;border:0;border-radius:99px;padding:12px 20px;background:var(--pink);color:var(--night);cursor:pointer}
+button:disabled{background:#ffffff1f;color:var(--soft)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--honey)}
+.wide{width:100%;margin-top:10px;padding:16px}.alt{background:var(--leaf)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #ffffff1a}.row b{display:block}
+input{width:100%;padding:14px;margin-top:10px;border-radius:14px;border:1px solid #ffffff30;background:var(--plum);color:var(--petal);font:inherit}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#24133aee;border-radius:24px 24px 0 0;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;color:var(--soft);padding:6px 0;font-size:12px}nav span{display:block;font-size:21px}
+nav .on{color:var(--petal);background:#ff8fb833;border-radius:16px}
+#toast{position:fixed;top:14px;left:16px;right:16px;background:var(--petal);color:var(--night);padding:12px;border-radius:14px;text-align:center;font-weight:800;z-index:5}
+#toast:empty{display:none}
+@media(prefers-reduced-motion:reduce){.bloom{transition:none}.fall{display:none}}
+</style></head><body>
+<div id="toast" role="status"></div><main id="view"><p class="center">Waking your tree…</p></main><nav id="nav"></nav>
+<script>
+const W = window.Telegram?.WebApp; W?.ready(); W?.expand(); W?.setHeaderColor?.('#1b0f2e');
+let S, tab = 'home', skew = 0, visited = {};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const num = n => Number(n).toLocaleString('en-US');
+function toast(t) { $('#toast').textContent = t; clearTimeout(toast.t); toast.t = setTimeout(() => $('#toast').textContent = '', 2600); }
+async function call(route, body = {}) {
+  try {
+    const r = await fetch('/api/' + route, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-init-data': W?.initData || '' }, body: JSON.stringify(body) });
+    const d = await r.json();
+    if (!r.ok) { toast(d.error); return false; }
+    S = d; skew = d.now - Date.now(); render(); return true;
+  } catch { toast('No connection. Try again.'); return false; }
+}
+const spots = [[180,55],[145,70],[215,72],[110,92],[180,90],[250,95],[80,125],[140,115],[220,118],[285,128],[62,160],[110,150],[170,135],[250,150],[300,165],[90,188],[140,170],[205,165],[275,190],[125,205],[235,195],[165,100],[200,135],[100,120],[265,120],[150,148],[228,90],[195,190]];
+function tree() {
+  const flower = ([x, y], i) => `<g transform="translate(${x} ${y})"><g class="bloom">${[0,72,144,216,288].map(a => `<ellipse cy="-8" rx="6" ry="9" fill="${i % 3 ? '#ff8fb8' : '#ffd0e0'}" transform="rotate(${a})"/>`).join('')}<circle r="4" fill="#ffcf70"/></g></g>`;
+  return `<svg class="tree" viewBox="30 30 300 310" role="img" aria-label="Your blossom tree">
+  <ellipse cx="180" cy="322" rx="110" ry="14" fill="#9ee6b433"/>
+  <g fill="none" stroke="#8a5a78" stroke-linecap="round"><path stroke-width="24" d="M180 320C170 270 190 245 180 205"/><path stroke-width="11" d="M180 240C150 210 110 200 75 135M182 225C215 195 260 195 298 145M180 210C175 150 195 100 180 62"/><path stroke-width="6" d="M130 205C115 170 130 130 112 95M230 196C220 150 250 120 248 98M180 140L142 75M185 130L218 75"/></g>
+  ${spots.map(flower).join('')}</svg>`;
+}
+const views = {
+  home: () => `<div class="center"><div class="big">${num(S.user.balance)}</div><small>petals</small></div>${tree()}
+    <div class="row"><div><b>Level ${S.user.level} tree</b><small>${num(S.reward)} petals every ${S.duration / 36e5} hours</small></div>
+    <button class="alt" data-a="upgrade" ${S.upgradeCost && S.user.balance >= S.upgradeCost ? '' : 'disabled'}>${S.upgradeCost ? 'Upgrade ' + num(S.upgradeCost) : 'Max level'}</button></div>
+    <div class="bar"><i id="fill"></i></div><button class="wide" id="claim" data-a="claim"></button>`,
+  tasks: () => `<h2>Tasks</h2><p>Finish a task to earn petals.</p>` + S.tasks.map(t => {
+    const done = S.user.done.includes(t.id);
+    return `<div class="row"><div><b>${esc(t.title)}</b><small>+${num(t.reward)} petals</small></div><button data-a="task" data-id="${t.id}" ${done ? 'disabled' : ''}>${done ? 'Done' : visited[t.id] ? 'Check' : 'Start'}</button></div>`;
+  }).join(''),
+  invite: () => `<h2>Invite friends</h2><p>You get ${num(S.refBonus)} petals when a friend collects their first bloom.</p>
+    <button class="wide" data-a="share">Share invite link</button><button class="wide alt" data-a="copy">Copy link</button>
+    <h2>${S.friendCount} friends</h2>` + (S.friends.map(f => `<div class="row"><b>${esc(f.name)}</b><small>${f.refPaid ? 'Bloomed' : 'Waiting'}</small></div>`).join('') || '<p>Share your link to plant your first friend.</p>'),
+  wallet: () => `<h2>Wallet</h2><div class="big">${num(S.user.balance)}</div><p class="center">Minimum withdraw: ${num(S.minWithdraw)}</p>
+    <input id="amount" type="number" inputmode="numeric" placeholder="Amount"><input id="address" placeholder="Wallet address">
+    <button class="wide" data-a="withdraw">Request withdraw</button><h2>History</h2>` +
+    (S.history.map(h => `<div class="row"><b>${num(h.amount)}</b><small>${esc(h.status)}</small></div>`).join('') || '<p>No requests yet.</p>'),
+  profile: () => `<h2>${esc(S.user.name)}</h2><p>ID ${S.user.tgId}</p>` + [['Balance', num(S.user.balance)], ['Tree level', S.user.level], ['Friends', S.friendCount], ['Tasks done', S.user.done.length], ['Joined', new Date(S.user.createdAt).toLocaleDateString('en-GB')]]
+    .map(([a, b]) => `<div class="row"><small>${a}</small><b>${b}</b></div>`).join('')
+};
+function render() {
+  $('#view').innerHTML = views[tab]();
+  $('#nav').innerHTML = [['home','🌳','Home'],['tasks','📋','Tasks'],['invite','👥','Invite'],['wallet','👛','Wallet'],['profile','👤','Profile']]
+    .map(([k, i, l]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}"><span>${i}</span>${l}</button>`).join('');
+  tick();
+}
+function tick() {
+  if (!S || tab !== 'home') return;
+  const passed = Date.now() + skew - new Date(S.user.mineStart), p = Math.min(1, passed / S.duration);
+  const left = Math.ceil((S.duration - passed) / 1000), pad = n => String(n).padStart(2, '0');
+  $('#fill').style.width = p * 100 + '%';
+  document.querySelectorAll('.bloom').forEach((b, i) => b.classList.toggle('on', i < Math.max(3, p * spots.length)));
+  $('#claim').disabled = p < 1;
+  $('#claim').textContent = p < 1 ? `Blooming ${pad(left / 3600 | 0)}:${pad((left / 60 | 0) % 60)}:${pad(left % 60)}` : `Collect ${num(S.reward)} petals`;
+}
+function rain() { for (let i = 0; i < 24; i++) { const e = document.createElement('i'); e.className = 'fall'; e.style.left = Math.random() * 100 + 'vw'; e.style.animationDelay = Math.random() + 's'; document.body.append(e); setTimeout(() => e.remove(), 3600); } }
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const { tab: t, a, id } = b.dataset;
+  if (t) { tab = t; return S && render(); }
+  W?.HapticFeedback?.impactOccurred('light');
+  if (a === 'share') return W.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(S.refLink)}&text=${encodeURIComponent('Grow a Blossom Tree with me 🌸')}`);
+  if (a === 'copy') return navigator.clipboard.writeText(S.refLink).then(() => toast('Link copied'), () => toast(S.refLink));
+  if (a === 'task' && !visited[id]) {
+    const url = S.tasks.find(x => x.id === id).url;
+    url.startsWith('https://t.me/') ? W.openTelegramLink(url) : W.openLink(url);
+    visited[id] = true; return render();
+  }
+  b.disabled = true;
+  const ok = await call(a, a === 'task' ? { taskId: id } : a === 'withdraw' ? { amount: $('#amount').value, address: $('#address').value } : {});
+  if (!ok) b.disabled = false;
+  else { if (a === 'claim') rain(); toast({ claim: 'Petals collected', upgrade: 'Tree upgraded', task: 'Reward added', withdraw: 'Request sent' }[a]); }
+});
+setInterval(tick, 1000); call('me');
+</script></body></html>
