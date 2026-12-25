@@ -41,9 +41,13 @@ async function call(route, body = {}) {
   try {
     const r = await fetch('/api/' + route, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-init-data': W?.initData || '' }, body: JSON.stringify(body) });
     const d = await r.json();
-    if (!r.ok) { toast(d.error); return false; }
+    if (!r.ok) { fail(d.error); return false; }
     S = d; skew = d.now - Date.now(); render(); return true;
-  } catch { toast('No connection. Try again.'); return false; }
+  } catch { fail('No connection. Try again.'); return false; }
+}
+function fail(msg) {
+  toast(msg);
+  if (!S) $('#view').innerHTML = `<p class="center">${esc(msg)}</p><button class="wide" onclick="location.reload()">Retry</button>`;
 }
 const spots = [[180,55],[145,70],[215,72],[110,92],[180,90],[250,95],[80,125],[140,115],[220,118],[285,128],[62,160],[110,150],[170,135],[250,150],[300,165],[90,188],[140,170],[205,165],[275,190],[125,205],[235,195],[165,100],[200,135],[100,120],[265,120],[150,148],[228,90],[195,190]];
 function tree() {
