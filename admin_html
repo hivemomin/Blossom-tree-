@@ -1,0 +1,43 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Blossom Admin</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>body{font-family:system-ui;background:#1b0f2e;color:#fff0f5;padding:14px;max-width:520px;margin:auto}.c{background:#2e1a47;border-radius:16px;padding:14px;margin:10px 0;word-break:break-all}.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g .c{margin:0}.g b{display:block;font-size:24px;color:#ff8fb8}button{background:#ff8fb8;color:#1b0f2e;border:0;border-radius:99px;padding:9px 15px;margin:5px 5px 0 0;font-weight:700}nav{display:flex;flex-wrap:wrap}nav button{background:#2e1a47;color:#fff0f5}nav .on{background:#9ee6b4;color:#1b0f2e}input,textarea{width:100%;box-sizing:border-box;padding:11px;margin-top:7px;border-radius:12px;border:0}</style></head><body>
+<h2>🌸 Blossom Admin</h2><nav id="n"></nav><div id="v">Loading…</div><script>
+const W = Telegram.WebApp; W.ready(); W.expand();
+const $ = s => document.querySelector(s);
+const e = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const btn = (act, id, label) => `<button data-act="${act}" data-id="${id}">${label}</button>`;
+const card = h => `<div class="c">${h}</div>`;
+const input = (id, label, value = '') => `<input id="${id}" placeholder="${label}" value="${e(value)}">`;
+let tab = 'dashboard', q = '';
+const views = {
+  dashboard: d => '<div class="g">' + Object.entries(d.stats).map(([k, v]) => card(`${k}<b>${v}</b>`)).join('') + '</div><h3>Top referrers</h3>' + d.top.map(t => card(`${t._id}: ${t.n} friends`)).join(''),
+  users: d => input('q', 'Telegram ID or name', q) + btn('find', '', 'Search') + d.list.map(u => card(`<b>${e(u.name)}</b> (${u.tgId}) ${u.locked ? '🔒' : ''}<br>${u.balance} petals · level ${u.level} · ${u.friends} friends · ${u.done.length} tasks<br>Joined ${new Date(u.createdAt).toLocaleDateString('en-GB')}${input('a' + u.tgId, 'Petals (+ add, - remove)')}${btn('balance', u.tgId, 'Update balance')}${btn('lock', u.tgId, u.locked ? 'Unlock' : 'Lock')}${btn('lockRefs', u.tgId, 'Lock with referrals')}`)).join(''),
+  withdraws: d => '<h3>Pending</h3>' + d.pending.map(w => card(`User ${w.tgId}<br>${w.amount} petals → send <b>${(w.amount / d.rate * (1 - d.fee)).toFixed(4)} TON</b><br>${e(w.address)}<br>${btn('paid', w._id, 'Mark paid')}${btn('reject', w._id, 'Reject')}`)).join('') + '<h3>History</h3>' + d.history.map(w => card(`${w.tgId} · ${w.amount} · ${w.status}`)).join(''),
+  tasks: d => card(input('title', 'Task title') + input('url', 'https://t.me/channel') + input('max', 'User limit', 1000) + '<label><input type="checkbox" id="check" style="width:auto"> Check channel join (bot must be admin)</label><br>' + btn('create', '', 'Create task'))
+    + d.list.map(t => card(`<b>${e(t.title)}</b><br>${e(t.url)}<br>${t.count}/${t.max} · ${t.status}<br>${t.status === 'review' ? btn('approve', t._id, 'Approve') + btn('decline', t._id, 'Decline') : t.status === 'active' ? btn('pause', t._id, 'Pause') : t.status === 'paused' ? btn('resume', t._id, 'Resume') : ''}${btn('delete', t._id, 'Delete')}`)).join(''),
+  broadcast: () => card('<textarea id="text" rows="6" placeholder="Message to all users"></textarea>' + btn('broadcast', '', 'Send')),
+  settings: d => card(Object.entries(d.settings).map(([k, v]) => `<label>${k}${input(k, k, v)}</label><br>`).join('') + '<small>FEE: 0.05 = 5%. MAINTENANCE / WITHDRAW_ON: 1 = on, 0 = off.</small><br>' + btn('save', '', 'Save'))
+};
+async function load(body = {}) {
+  $('#n').innerHTML = Object.keys(views).map(k => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${k}</button>`).join('');
+  try {
+    const at = tab;
+    const r = await fetch('/admin/api', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-init-data': W.initData }, body: JSON.stringify({ tab, q, ...body }) });
+    const d = await r.json();
+    if (!r.ok) return $('#v').textContent = d.error;
+    if (d.message) return W.showAlert(d.message);
+    if (at === tab) $('#v').innerHTML = views[at](d);
+  } catch { $('#v').textContent = 'No connection. Tap a tab to retry.'; }
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const { act, id, tab: t } = b.dataset;
+  if (t) { tab = t; return load(); }
+  if (act === 'find') { q = $('#q').value.trim(); return load(); }
+  const val = k => $('#' + k)?.value;
+  const data = act === 'balance' ? { amount: val('a' + id) } : act === 'create' ? { title: val('title'), url: val('url'), max: val('max'), check: $('#check').checked }
+    : act === 'broadcast' ? { text: val('text') } : act === 'save' ? Object.fromEntries([...document.querySelectorAll('#v input')].map(i => [i.id, i.value])) : {};
+  W.showConfirm('Sure?', ok => ok && load({ act, id, data }));
+});
+load();
+</script></body></html>
