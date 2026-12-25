@@ -1,5 +1,11 @@
 const express = require('express'), mongoose = require('mongoose'), crypto = require('crypto'), path = require('path');
-const { BOT_TOKEN, BOT_USERNAME, MONGODB_URI, APP_URL, WEBHOOK_SECRET, ADMIN_ID, PORT = 3000 } = process.env;
+const env = k => (process.env[k] || '').trim().replace(/^["']|["']$/g, '');
+const BOT_TOKEN = env('BOT_TOKEN'), MONGODB_URI = env('MONGODB_URI'), ADMIN_ID = env('ADMIN_ID'), PORT = process.env.PORT || 3000;
+const APP_URL = (env('APP_URL') || env('RENDER_EXTERNAL_URL')).replace(/\/+$/, '');
+// Telegram secret-e shudhu A-Z a-z 0-9 _ - chole, tai hash kora holo
+const WEBHOOK_SECRET = crypto.createHash('sha256').update(env('WEBHOOK_SECRET') || BOT_TOKEN).digest('hex');
+let BOT_USERNAME = env('BOT_USERNAME').replace('@', '');
+let problem = 'Starting...';
 
 // ===== Settings (নিজের মতো বদলান) =====
 const HOURS = 4, PER_HOUR = 25, MAX_LEVEL = 10, UPGRADE = 500, REF_BONUS = 200, MIN_WITHDRAW = 5000;
@@ -49,9 +55,10 @@ async function state(id) {
 
 const app = express();
 app.use(express.json({ limit: '20kb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+app.get(['/', '/index.html'], (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 const wrap = fn => (req, res) => fn(req, res).catch(e => { console.error(e); res.status(500).json({ error: 'Server error. Try again.' }); });
 const api = (route, fn) => app.post('/api/' + route, wrap(async (req, res) => {
+  if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: 'Database not connected. Check /health' });
   const me = verify(req.get('x-init-data'));
   if (!me) return res.status(401).json({ error: 'Open this app from the Telegram bot.' });
   await upsert(me);
@@ -106,9 +113,36 @@ app.post('/webhook', wrap(async (req, res) => {
   }
   res.sendStatus(200);
 }));
-app.get('/health', (req, res) => res.send('ok'));
+app.get('/health', (req, res) => {
+  const db = mongoose.connection.readyState === 1;
+  res.json({ server: 'ok', database: db ? 'connected' : 'not connected', problem: db ? null : problem, bot: BOT_USERNAME || null });
+});
 
-mongoose.connect(MONGODB_URI).then(() => app.listen(PORT, async () => {
+async function setupBot() {
+  const me = await tg('getMe', {});
+  if (!me.ok) return console.error('BOT_TOKEN bhul:', me.description);
+  BOT_USERNAME = me.result.username;
+  const hook = await tg('setWebhook', { url: APP_URL + '/webhook', secret_token: WEBHOOK_SECRET });
+  console.log('Webhook:', hook.description);
+  const menu = await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Open', web_app: { url: APP_URL } } });
+  console.log('Menu button:', menu.ok ? 'set' : menu.description);
+}
+
+async function connectDB() {
+  try {
+    await mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
+    console.log('MongoDB connected');
+  } catch (e) {
+    problem = e.name + ': ' + e.message.replace(/mongodb(\+srv)?:\/\/\S+/g, '[uri]');
+    console.error('MongoDB error:', problem);
+    setTimeout(connectDB, 15000);
+  }
+}
+
+app.listen(PORT, '0.0.0.0', () => {
   console.log('Running on', PORT);
-  console.log(await tg('setWebhook', { url: APP_URL + '/webhook', secret_token: WEBHOOK_SECRET }));
-})).catch(e => { console.error(e); process.exit(1); });
+  const missing = Object.entries({ BOT_TOKEN, MONGODB_URI, APP_URL }).filter(([, v]) => !v).map(([k]) => k);
+  if (missing.length) { problem = 'Missing env: ' + missing.join(', '); return console.error(problem); }
+  setupBot().catch(e => console.error('Bot setup error:', e.message));
+  connectDB();
+});
