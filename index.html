@@ -28,7 +28,15 @@ nav .on{color:var(--petal);background:#ff8fb833;border-radius:16px}
 #toast{position:fixed;top:14px;left:16px;right:16px;background:var(--petal);color:var(--night);padding:12px;border-radius:14px;text-align:center;font-weight:800;z-index:5}
 #toast:empty{display:none}
 @media(prefers-reduced-motion:reduce){.bloom{transition:none}.fall{display:none}}
+#load{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:18px;background:var(--night);transition:opacity .5s}
+#load svg{width:150px;animation:turn 6s linear infinite}#load ellipse{animation:open 1.8s ease-in-out infinite;opacity:0}
+@keyframes open{40%,70%{opacity:1}}@keyframes turn{to{rotate:360deg}}
+.fly{position:fixed;top:-30px;width:13px;height:17px;border-radius:80% 0;background:var(--pink);opacity:.55;pointer-events:none;z-index:4;animation:fly linear infinite}
+.fly.g{background:var(--leaf)}@keyframes fly{30%{translate:45px 33vh}60%{translate:-30px 66vh}to{translate:35px 108vh;rotate:720deg}}
+select{width:100%;padding:14px;margin-top:10px;border-radius:14px;background:var(--plum);color:var(--petal);font:inherit}
+@media(prefers-reduced-motion:reduce){.fly{display:none}}
 </style></head><body>
+<div id="load"><svg viewBox="-30 -30 60 60"><g transform="rotate(0)"><ellipse cy="-15" rx="9" ry="14" fill="#ff8fb8" style="animation-delay:0.00s"/></g><g transform="rotate(72)"><ellipse cy="-15" rx="9" ry="14" fill="#ff8fb8" style="animation-delay:0.18s"/></g><g transform="rotate(144)"><ellipse cy="-15" rx="9" ry="14" fill="#ff8fb8" style="animation-delay:0.36s"/></g><g transform="rotate(216)"><ellipse cy="-15" rx="9" ry="14" fill="#ff8fb8" style="animation-delay:0.54s"/></g><g transform="rotate(288)"><ellipse cy="-15" rx="9" ry="14" fill="#ff8fb8" style="animation-delay:0.72s"/></g><circle r="6" fill="#ffcf70"/></svg><p>Blossoming…</p></div>
 <div id="toast" role="status"></div><main id="view"><p class="center">Waking your tree…</p></main><nav id="nav"></nav>
 <script>
 const W = window.Telegram?.WebApp; W?.ready(); W?.expand(); W?.setHeaderColor?.('#1b0f2e');
@@ -42,10 +50,13 @@ async function call(route, body = {}) {
     const r = await fetch('/api/' + route, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-init-data': W?.initData || '' }, body: JSON.stringify(body) });
     const d = await r.json();
     if (!r.ok) { fail(d.error); return false; }
-    S = d; skew = d.now - Date.now(); render(); return true;
+    hide(); S = d; skew = d.now - Date.now(); render(); return true;
   } catch { fail('No connection. Try again.'); return false; }
 }
+for (let i = 0; i < 12; i++) { const e = document.createElement('i'); e.className = i % 3 ? 'fly' : 'fly g'; e.style.cssText = `left:${Math.random() * 95}vw;animation-duration:${8 + Math.random() * 9}s;animation-delay:-${Math.random() * 12}s`; document.body.append(e); }
+const hide = () => { const l = $('#load'); if (l) { l.style.opacity = 0; setTimeout(() => l.remove(), 500); } };
 function fail(msg) {
+  hide();
   toast(msg);
   if (!S) $('#view').innerHTML = `<p class="center">${esc(msg)}</p><button class="wide" onclick="location.reload()">Retry</button>`;
 }
@@ -59,22 +70,27 @@ function tree() {
 }
 const views = {
   home: () => `<div class="center"><div class="big">${num(S.user.balance)}</div><small>petals</small></div>${tree()}
-    <div class="row"><div><b>Level ${S.user.level} tree</b><small>${num(S.reward)} petals every ${S.duration / 36e5} hours</small></div>
-    <button class="alt" data-a="upgrade" ${S.upgradeCost && S.user.balance >= S.upgradeCost ? '' : 'disabled'}>${S.upgradeCost ? 'Upgrade ' + num(S.upgradeCost) : 'Max level'}</button></div>
-    <div class="bar"><i id="fill"></i></div><button class="wide" id="claim" data-a="claim"></button>`,
+    <div class="row"><div><b>Level ${S.user.level}</b><small>+${(S.user.level - 1) * 10}% on every tree</small></div>
+    <button class="alt" data-a="upgrade" ${S.upgradeCost && S.user.balance >= S.upgradeCost ? '' : 'disabled'}>${S.upgradeCost ? 'Upgrade ' + num(S.upgradeCost) : 'Max level'}</button></div>` +
+    S.trees.map((t, i) => `<div class="row"><div><b>🌸 ${t.name}</b><small>${num(t.reward)} petals / ${t.hours}h</small></div>${t.start
+      ? `<button data-a="claim" data-id="${i}" data-end="${+new Date(t.start) + t.hours * 36e5}"></button>`
+      : `<button class="alt" data-a="buy" data-id="${i}" ${S.user.balance < t.price ? 'disabled' : ''}>Buy ${num(t.price)}</button>`}</div>`).join(''),
   tasks: () => `<h2>Tasks</h2><p>Finish a task to earn petals.</p>` + S.tasks.map(t => {
     const done = S.user.done.includes(t.id);
     return `<div class="row"><div><b>${esc(t.title)}</b><small>+${num(t.reward)} petals</small></div><button data-a="task" data-id="${t.id}" ${done ? 'disabled' : ''}>${done ? 'Done' : visited[t.id] ? 'Check' : 'Start'}</button></div>`;
-  }).join(''),
+  }).join('') + `<h2>Create task</h2><input id="title" placeholder="Task title"><input id="url" placeholder="https://t.me/yourchannel">
+    <select id="pack">${S.packages.map((p, i) => `<option value="${i}">${p.users} users: ${p.ton} TON</option>`).join('')}</select>
+    <button class="wide" data-a="order">Create</button>` + S.orders.map(o => `<div class="row"><div><b>${esc(o.title)}</b><small>Send ${o.nano / 1e9} TON with comment ${o.memo}</small></div></div>
+    <button class="wide alt" data-a="pay" data-id="${o.memo}">Pay with Tonkeeper</button><button class="wide" data-a="paid">I have paid, check</button>`).join(''),
   invite: () => `<h2>Invite friends</h2><p>You get ${num(S.refBonus)} petals when a friend collects their first bloom.</p>
     <button class="wide" data-a="share">Share invite link</button><button class="wide alt" data-a="copy">Copy link</button>
     <h2>${S.friendCount} friends</h2>` + (S.friends.map(f => `<div class="row"><b>${esc(f.name)}</b><small>${f.refPaid ? 'Bloomed' : 'Waiting'}</small></div>`).join('') || '<p>Share your link to plant your first friend.</p>'),
-  wallet: () => `<h2>Wallet</h2><div class="big">${num(S.user.balance)}</div><p class="center">Minimum withdraw: ${num(S.minWithdraw)}</p>
+  wallet: () => `<h2>Wallet</h2><div class="big">${num(S.user.balance)}</div><p class="center">≈ ${(S.user.balance / S.rate).toFixed(4)} TON<br>Minimum ${num(S.minWithdraw)} petals, fee ${S.fee * 100}%</p>
     <input id="amount" type="number" inputmode="numeric" placeholder="Amount"><input id="address" placeholder="Wallet address">
     <button class="wide" data-a="withdraw">Request withdraw</button><h2>History</h2>` +
     (S.history.map(h => `<div class="row"><b>${num(h.amount)}</b><small>${esc(h.status)}</small></div>`).join('') || '<p>No requests yet.</p>'),
   profile: () => `<h2>${esc(S.user.name)}</h2><p>ID ${S.user.tgId}</p>` + [['Balance', num(S.user.balance)], ['Tree level', S.user.level], ['Friends', S.friendCount], ['Tasks done', S.user.done.length], ['Joined', new Date(S.user.createdAt).toLocaleDateString('en-GB')]]
-    .map(([a, b]) => `<div class="row"><small>${a}</small><b>${b}</b></div>`).join('')
+    .map(([a, b]) => `<div class="row"><small>${a}</small><b>${b}</b></div>`).join('') + (S.admin ? '<button class="wide" data-a="admin">Admin panel</button>' : '')
 };
 function render() {
   $('#view').innerHTML = views[tab]();
@@ -84,12 +100,14 @@ function render() {
 }
 function tick() {
   if (!S || tab !== 'home') return;
-  const passed = Date.now() + skew - new Date(S.user.mineStart), p = Math.min(1, passed / S.duration);
-  const left = Math.ceil((S.duration - passed) / 1000), pad = n => String(n).padStart(2, '0');
-  $('#fill').style.width = p * 100 + '%';
-  document.querySelectorAll('.bloom').forEach((b, i) => b.classList.toggle('on', i < Math.max(3, p * spots.length)));
-  $('#claim').disabled = p < 1;
-  $('#claim').textContent = p < 1 ? `Blooming ${pad(left / 3600 | 0)}:${pad((left / 60 | 0) % 60)}:${pad(left % 60)}` : `Collect ${num(S.reward)} petals`;
+  let sum = 0, n = 0;
+  document.querySelectorAll('[data-end]').forEach(b => {
+    const ms = b.dataset.end - Date.now() - skew, left = Math.max(0, Math.ceil(ms / 1000)), pad = v => String(v).padStart(2, '0');
+    sum += 1 - Math.max(0, ms) / (S.trees[b.dataset.id].hours * 36e5); n++;
+    b.disabled = left > 0;
+    b.textContent = left ? `${pad(left / 3600 | 0)}:${pad((left / 60 | 0) % 60)}:${pad(left % 60)}` : 'Collect';
+  });
+  document.querySelectorAll('.bloom').forEach((b, i) => b.classList.toggle('on', i < Math.max(3, sum / (n || 1) * spots.length)));
 }
 function rain() { for (let i = 0; i < 24; i++) { const e = document.createElement('i'); e.className = 'fall'; e.style.left = Math.random() * 100 + 'vw'; e.style.animationDelay = Math.random() + 's'; document.body.append(e); setTimeout(() => e.remove(), 3600); } }
 document.addEventListener('click', async ev => {
@@ -97,6 +115,7 @@ document.addEventListener('click', async ev => {
   const { tab: t, a, id } = b.dataset;
   if (t) { tab = t; return S && render(); }
   W?.HapticFeedback?.impactOccurred('light');
+  if (a === 'admin') return location.assign('/admin' + location.hash);
   if (a === 'share') return W.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(S.refLink)}&text=${encodeURIComponent('Grow a Blossom Tree with me 🌸')}`);
   if (a === 'copy') return navigator.clipboard.writeText(S.refLink).then(() => toast('Link copied'), () => toast(S.refLink));
   if (a === 'task' && !visited[id]) {
@@ -104,10 +123,12 @@ document.addEventListener('click', async ev => {
     url.startsWith('https://t.me/') ? W.openTelegramLink(url) : W.openLink(url);
     visited[id] = true; return render();
   }
+  if (a === 'pay') { const o = S.orders.find(x => x.memo === id); return W.openLink(`https://app.tonkeeper.com/transfer/${S.address}?amount=${o.nano}&text=${o.memo}`); }
+  if (!a) return;
   b.disabled = true;
-  const ok = await call(a, a === 'task' ? { taskId: id } : a === 'withdraw' ? { amount: $('#amount').value, address: $('#address').value } : {});
+  const ok = await call(a, a === 'task' ? { taskId: id } : a === 'withdraw' ? { amount: $('#amount').value, address: $('#address').value } : a === 'order' ? { title: $('#title').value, url: $('#url').value, pack: $('#pack').value } : { slot: id });
   if (!ok) b.disabled = false;
-  else { if (a === 'claim') rain(); toast({ claim: 'Petals collected', upgrade: 'Tree upgraded', task: 'Reward added', withdraw: 'Request sent' }[a]); }
+  else { if (a === 'claim') rain(); toast({ claim: 'Petals collected', upgrade: 'Tree upgraded', task: 'Reward added', withdraw: 'Request sent', buy: 'Tree planted', order: 'Order created', paid: 'Checked' }[a]); }
 });
 setInterval(tick, 1000); call('me');
 </script></body></html>
