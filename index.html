@@ -90,7 +90,7 @@ const views = {
     <button class="wide" data-a="withdraw">Request withdraw</button><h2>History</h2>` +
     (S.history.map(h => `<div class="row"><b>${num(h.amount)}</b><small>${esc(h.status)}</small></div>`).join('') || '<p>No requests yet.</p>'),
   profile: () => `<h2>${esc(S.user.name)}</h2><p>ID ${S.user.tgId}</p>` + [['Balance', num(S.user.balance)], ['Tree level', S.user.level], ['Friends', S.friendCount], ['Tasks done', S.user.done.length], ['Joined', new Date(S.user.createdAt).toLocaleDateString('en-GB')]]
-    .map(([a, b]) => `<div class="row"><small>${a}</small><b>${b}</b></div>`).join('') + (S.admin ? '<button class="wide" data-a="admin">Admin panel</button>' : '')
+    .map(([a, b]) => `<div class="row"><small>${a}</small><b>${b}</b></div>`).join('')
 };
 function render() {
   $('#view').innerHTML = views[tab]();
@@ -115,7 +115,6 @@ document.addEventListener('click', async ev => {
   const { tab: t, a, id } = b.dataset;
   if (t) { tab = t; return S && render(); }
   W?.HapticFeedback?.impactOccurred('light');
-  if (a === 'admin') return location.assign('/admin' + location.hash);
   if (a === 'share') return W.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(S.refLink)}&text=${encodeURIComponent('Grow a Blossom Tree with me 🌸')}`);
   if (a === 'copy') return navigator.clipboard.writeText(S.refLink).then(() => toast('Link copied'), () => toast(S.refLink));
   if (a === 'task' && !visited[id]) {
