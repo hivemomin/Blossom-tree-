@@ -1,6 +1,6 @@
 // FILE PATH: server.js
 // (GitHub repo te ei path e file ta rakhbe: server.js)
-// Gram Edge Farm API — standalone Express server (no Vercel needed).
+// Blossom Tree API — standalone Express server (no Vercel needed).
 // Runs on any Node host: Render, Railway, VPS, etc.
 // 🛡 Protected by lib/shield.js (rate limits, auto-block, webhook secret) + crash guards below.
 import express from 'express';
@@ -13,17 +13,15 @@ import daily from './api/daily.js';
 import ads from './api/ads.js';
 import withdraw from './api/withdraw.js';
 import bot from './api/bot.js';
-import farm from './api/farm.js';
+import garden from './api/garden.js';
 import payments from './api/payments.js';
 import cron from './api/cron.js';
 import logo from './api/logo.js';
 import human from './api/human.js';
-import tgrass from './api/tgrass.js';
-import offerwall from './api/offerwall.js';
-import { shieldIp, shieldUser } from './lib/shield.js';
-import { HONEYPOT_PATHS, honeypotHit } from './lib/traps.js';
-import { getDb } from './lib/mongodb.js';
-import { verifyTelegramInit } from './lib/auth.js';
+import { shieldIp, shieldUser } from './lib/security.js';
+import { HONEYPOT_PATHS, honeypotHit } from './lib/security.js';
+import { getDb } from './lib/core.js';
+import { verifyTelegramInit } from './lib/core.js';
 
 // A bug or a hacker's weird request must NEVER kill the server: log it and keep running.
 process.on('unhandledRejection', (e) => console.error('unhandledRejection:', e));
@@ -39,7 +37,7 @@ app.set('trust proxy', true); // so x-forwarded-for / IP checks work behind the 
 app.use((_req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); next(); });
 
 // Only your frontend (and Telegram, which sends no Origin header) may call the API.
-// ALLOWED_ORIGIN = your frontend URL(s), comma separated, e.g. https://gram-edge-farm.vercel.app
+// ALLOWED_ORIGIN = your frontend URL(s), comma separated, e.g. https://blossom-tree.onrender.com
 const allowed = (process.env.ALLOWED_ORIGIN || '').split(',').map(s => s.trim()).filter(Boolean);
 app.use(cors({
   origin(origin, cb) {
@@ -57,7 +55,7 @@ app.use(shieldIp);                                  // 🛡 1: webhook secret + 
 app.use(express.json({ limit: '64kb' }));           // was 1mb: nobody needs a bigger body, and big bodies are a cheap way to hurt a small server
 app.use(shieldUser);                                // 🛡 2: per-user limit (100/min) + fake-session limit
 
-const routes = { user, tasks, daily, ads, withdraw, bot, farm, payments, cron, logo, human, tgrass, offerwall };
+const routes = { user, tasks, daily, ads, withdraw, bot, garden, payments, cron, logo, human };
 app.all('/api/:name', async (req, res) => {
   const name = req.params.name;
   const handler = Object.prototype.hasOwnProperty.call(routes, name) ? routes[name] : null; // 'constructor' & co. are not routes
@@ -93,7 +91,7 @@ app.use((err, _req, res, _next) => {
 if (!process.env.WEBHOOK_SECRET) console.warn('⚠️  WEBHOOK_SECRET is not set: anyone who knows your admin ID could fake bot updates. See the setup steps.');
 
 const port = process.env.PORT || 3000;
-const server = app.listen(port, () => console.log(`Gram Edge Farm API listening on :${port}`));
+const server = app.listen(port, () => console.log(`Blossom Tree API listening on :${port}`));
 server.requestTimeout = 30_000;   // a slow-loris request cannot hold a connection for ever
 server.headersTimeout = 35_000;
 server.keepAliveTimeout = 65_000;
