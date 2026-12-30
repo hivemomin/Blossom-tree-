@@ -10,19 +10,19 @@
 // so folding related small endpoints into the file they're closest to
 // keeps headroom for future features instead of burning a slot each time.
 
-import { cyInc, cyMin } from '../lib/cycleStats.js';
-import { getDb } from '../lib/mongodb.js';
-import { publicUser } from '../lib/publicUser.js';
-import { verifyTelegramInit } from '../lib/auth.js';
-import { checkReferralVelocity, alertIpSignupVelocity } from '../lib/velocity.js';
-import { getClientIp, checkDevice, claimDevice, claimDeviceForUser, getOwnerPublicInfo, registryKey, recordSignupAndCheckVelocity, IP_SIGNUP_VELOCITY_THRESHOLD } from '../lib/ipRegistry.js';
-import { checkAndRecordFingerprint } from '../lib/fingerprintCheck.js';
-import { isRegistryBanned } from '../lib/banRegistry.js';
-import { REF } from '../lib/refReward.js';
+import { cyInc, cyMin } from '../lib/features.js';
+import { getDb } from '../lib/core.js';
+import { publicUser } from '../lib/core.js';
+import { verifyTelegramInit } from '../lib/core.js';
+import { checkReferralVelocity, alertIpSignupVelocity } from '../lib/security.js';
+import { getClientIp, checkDevice, claimDevice, claimDeviceForUser, getOwnerPublicInfo, registryKey, recordSignupAndCheckVelocity, IP_SIGNUP_VELOCITY_THRESHOLD } from '../lib/security.js';
+import { checkAndRecordFingerprint } from '../lib/security.js';
+import { isRegistryBanned } from '../lib/core.js';
+import { REF } from '../lib/features.js';
 
 const MAX_IP_SWITCHES = 2;
 
-// Referral: referrer gets this many MM$ the moment a friend joins via their link.
+// Referral: referrer gets this many 🌸 the moment a friend joins via their link.
 
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
@@ -166,7 +166,7 @@ export default async function handler(req, res) {
         lastActive: new Date(),
       };
 
-      // bot-farm guard: many NEW accounts from one IP in minutes -> locked (no withdraw / ad rewards) until admin reviews
+      // bot-garden guard: many NEW accounts from one IP in minutes -> locked (no withdraw / ad rewards) until admin reviews
       const { count: ipSignups } = await recordSignupAndCheckVelocity(db, clientIp);
       if (ipSignups >= IP_SIGNUP_VELOCITY_THRESHOLD) {
         newUser.accountLocked = true; newUser.accountLockedAt = new Date(); newUser.accountLockedReason = 'ip_signup_velocity';
@@ -200,7 +200,7 @@ export default async function handler(req, res) {
         // also remember WHEN each signup happened (last 50) so referral velocity can be measured
         const after = await users.findOneAndUpdate(
           { telegramId: referrerToPay.telegramId },
-          { $inc: { totalReferred: 1, ...(payJoin ? { egBalance: REF.join, totalRefEarnedEG: REF.join, 'refStats.join.n': 1, 'refStats.join.mm': REF.join, ...cyInc('refJoin', REF.join) } : {}) }, ...(payJoin ? { $min: cyMin() } : {}), // +50 MM$ for the join; the other milestones are paid later by lib/refReward.js
+          { $inc: { totalReferred: 1, ...(payJoin ? { egBalance: REF.join, totalRefEarnedEG: REF.join, 'refStats.join.n': 1, 'refStats.join.mm': REF.join, ...cyInc('refJoin', REF.join) } : {}) }, ...(payJoin ? { $min: cyMin() } : {}), // +50 🌸 for the join; the other milestones are paid later by lib/refReward.js
             $push: { recentReferralSignups: { $each: [new Date()], $slice: -50 } } },
           { returnDocument: 'after' }
         );
