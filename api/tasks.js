@@ -1,14 +1,14 @@
 // FILE PATH: api/tasks.js
 // (GitHub repo te ei path e file ta rakhbe: api/tasks.js)
 
-import { cyInc, cyMin } from '../lib/cycleStats.js';
-import { getDb } from '../lib/mongodb.js';
-import { verifyTelegramInit } from '../lib/auth.js';
+import { cyInc, cyMin } from '../lib/features.js';
+import { getDb } from '../lib/core.js';
+import { verifyTelegramInit } from '../lib/core.js';
 import { ObjectId } from 'mongodb';
 import crypto from 'crypto';
-import { isMember } from '../lib/tg.js';
-import { bdTodayKey } from '../lib/dateUtils.js';
-import { refCheck, MILESTONES } from '../lib/refReward.js';
+import { isMember } from '../lib/core.js';
+import { bdTodayKey } from '../lib/core.js';
+import { refCheck, MILESTONES } from '../lib/features.js';
 
 // Pagination (cursor style): the app asks for ONE small page at a time and gets a `nextCursor` back.
 //  - never skip(): "give me 20 after this one" uses the index and costs the same on page 1 or page 500
@@ -21,7 +21,7 @@ const TASK_MIN_WAIT_SECONDS = 7; // the app makes people wait 8s before Claim; t
 const signTask = (tgId, taskId, t) =>
   crypto.createHmac('sha256', crypto.createHash('sha256').update('taskstart:' + process.env.BOT_TOKEN).digest()).update(`${tgId}:${taskId}:${t}`).digest('hex');
 
-const BOT_LINK = 'http://t.me/TonEdge_play_bot/playearn';
+const BOT_LINK = 'http://t.me/Blossom_Tree_bot/playearn';
 
 // 📌 PINNED DAILY TASK: always the FIRST card in Tasks (All + Daily), comes back every day (Bangladesh time).
 // It lives in code, not in the database, so it can never be deleted or pushed down by new tasks.
@@ -77,7 +77,7 @@ export default async function handler(req, res) {
           activeReferrals: user.activeReferrals || 0,
           refMsPaid: user.refMsPaid || 0,
           milestones: MILESTONES,
-          steps: { join: pick('join'), tasks: pick('tasks'), farm3: pick('farm3'), ads: pick('ads'), unlock: pick('unlock'), g1: pick('g1'), ms: pick('ms') },
+          steps: { join: pick('join'), tasks: pick('tasks'), garden3: pick('garden3'), ads: pick('ads'), unlock: pick('unlock'), g1: pick('g1'), ms: pick('ms') },
         });
       }
 
