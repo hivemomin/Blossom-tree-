@@ -1,6 +1,6 @@
 // FILE PATH: server.js
 // (GitHub repo te ei path e file ta rakhbe: server.js)
-// Blossom Tree API — standalone Express server (no Vercel needed).
+// Blossom Tree API — standalone Express server for Render.
 // Runs on any Node host: Render, Railway, VPS, etc.
 // 🛡 Protected by lib/shield.js (rate limits, auto-block, webhook secret) + crash guards below.
 import express from 'express';
@@ -33,6 +33,10 @@ app.set('etag', false);   // ETag = hashing every JSON body for nothing (the app
 // 📉 gzip every JSON answer: the same data uses ~70-80% LESS Render bandwidth (the free plan only has 5 GB/month).
 // level 4 + 512-byte threshold = small CPU cost; tiny answers (like /health) are sent as they are.
 app.use(compression({ level: 4, threshold: 512 }));
+// The same Render service also serves the Mini App page and its translations.
+const page = (file) => (req, res) => res.sendFile(file, { root: import.meta.dirname });
+app.get(['/', '/index.html'], page('index.html'));
+app.get('/i18n.js', page('i18n.js'));
 app.set('trust proxy', true); // so x-forwarded-for / IP checks work behind the host's proxy
 app.use((_req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); next(); });
 
