@@ -5,23 +5,23 @@
 // - answers the cron instantly, then sends in the background (so cron-job.org's 30s timeout is never a problem)
 // - max 1 message per user per 12-hour slot (lastNotifiedDay holds the slot key), safe to call twice
 // - skips banned users, users who blocked the bot, and users who were active in the last 2 hours
-import { getDb } from '../lib/mongodb.js';
-import { ensureAllIndexes } from '../lib/indexes.js';
-import { isCronAuthorized } from '../lib/cronAuth.js';
-import { tgSend } from '../lib/tg.js';
-import { bdTodayKey } from '../lib/dateUtils.js';
+import { getDb } from '../lib/core.js';
+import { ensureAllIndexes } from '../lib/core.js';
+import { isCronAuthorized } from '../lib/core.js';
+import { tgSend } from '../lib/core.js';
+import { bdTodayKey } from '../lib/core.js';
 
 // 12-hour slot key in Bangladesh time: "2026-11-27-A" = 00:00-11:59, "2026-11-27-B" = 12:00-23:59
 const bdSlotKey = () => `${bdTodayKey()}-${new Date(Date.now() + 6 * 3600000).getUTCHours() < 12 ? 'A' : 'B'}`;
 
 // ===== EDIT HERE =====
-const APP_URL = 'https://ton-edge-play.vercel.app';
+const APP_URL = 'https://blossom-tree.onrender.com';
 const SKIP_IF_ACTIVE_WITHIN_HOURS = 2;
 const MESSAGES = [   // one is picked every 12 hours (rotates), so users don't see the same text every time
-  '🌾 <b>Your farm is waiting!</b>\n\nClaim your farm rewards, collect your login bonus and earn MM$.',
-  '🎁 <b>Daily reward is ready!</b>\n\nOpen Gram Edge Farm, collect your login bonus and claim your farms.',
-  '🥕 <b>Your farms may be ready to claim!</b>\n\nCome back, claim and earn MM$ before you forget.',
-  '💰 <b>Earn MM$ today!</b>\n\nComplete tasks and claim your farms. Every day counts!',
+  '🌸 <b>Your garden is waiting!</b>\n\nClaim your garden rewards, collect your login bonus and earn 🌸.',
+  '🎁 <b>Daily reward is ready!</b>\n\nOpen Blossom Tree, collect your login bonus and claim your gardens.',
+  '🥕 <b>Your gardens may be ready to claim!</b>\n\nCome back, claim and earn 🌸 before you forget.',
+  '💰 <b>Earn 🌸 today!</b>\n\nComplete tasks and claim your gardens. Every day counts!',
 ];
 // =====================
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -52,7 +52,7 @@ async function runNotify(db, today) {
   const users = db.collection('users');
   const settings = db.collection('botSettings');
   const text = MESSAGES[Math.floor(Date.now() / 43200000) % MESSAGES.length];
-  const markup = { inline_keyboard: [[{ text: '🌾 Open Gram Edge Farm', web_app: { url: APP_URL } }]] };
+  const markup = { inline_keyboard: [[{ text: '🌸 Open Blossom Tree', web_app: { url: APP_URL } }]] };
   const cutoff = new Date(Date.now() - SKIP_IF_ACTIVE_WITHIN_HOURS * 3600000);
   const query = {
     isBanned: { $ne: true }, botBlocked: { $ne: true }, lastNotifiedDay: { $ne: today },
