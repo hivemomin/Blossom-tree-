@@ -1,7 +1,7 @@
 // FILE PATH: api/cron.js
 // (GitHub repo te ei path e file ta rakhbe: api/cron.js)
 // "Open the mini app" notification, sent every 12 hours.  Called TWICE a day by cron-job.org (e.g. 09:00 and 21:00 Bangladesh time):
-//   GET https://178-83-121-23.sslip.io/api/cron?job=dailyNotify&secret=CRON_SECRET
+//   GET https://blossom-tree.onrender.com/api/cron?job=dailyNotify&secret=CRON_SECRET
 // - answers the cron instantly, then sends in the background (so cron-job.org's 30s timeout is never a problem)
 // - max 1 message per user per 12-hour slot (lastNotifiedDay holds the slot key), safe to call twice
 // - skips banned users, users who blocked the bot, and users who were active in the last 2 hours
