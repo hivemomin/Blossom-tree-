@@ -1,17 +1,17 @@
 // FILE PATH: api/ads.js
 // (GitHub repo te ei path e file ta rakhbe: api/ads.js)
 
-import { cyInc, cyMin } from '../lib/cycleStats.js';
-import { getDb } from '../lib/mongodb.js';
-import { verifyTelegramInit } from '../lib/auth.js';
-import { bdTodayKey } from '../lib/dateUtils.js';
+import { cyInc, cyMin } from '../lib/features.js';
+import { getDb } from '../lib/core.js';
+import { verifyTelegramInit } from '../lib/core.js';
+import { bdTodayKey } from '../lib/core.js';
 import crypto from 'crypto';
-import { refCheck } from '../lib/refReward.js';
-import { detectBotPattern, lockForBotPattern, AD_CLAIM_HISTORY_KEEP } from '../lib/botGuard.js';
-import { trapHit, decoyFieldsIn } from '../lib/traps.js';
-import { humanNeeded } from '../lib/humanCheck.js';
-import { AD_SAFETY_DAYS } from '../lib/adCleanup.js';
-import { getCfg } from '../lib/settings.js';
+import { refCheck } from '../lib/features.js';
+import { detectBotPattern, lockForBotPattern, AD_CLAIM_HISTORY_KEEP } from '../lib/security.js';
+import { trapHit, decoyFieldsIn } from '../lib/security.js';
+import { humanNeeded } from '../lib/security.js';
+import { AD_SAFETY_DAYS } from '../lib/core.js';
+import { getCfg } from '../lib/core.js';
 
 // Anti-cheat (ported from NEWTUBE): the app must call action:'start' when an ad is tapped; the server signs
 // the start time. A claim is only paid if the signed token is genuine, one-time, fresh, and the ad was on screen long enough.
@@ -22,13 +22,13 @@ const TOKEN_MAX_AGE_SECONDS = 300;
 const signStart = (tgId, network, t) =>
   crypto.createHmac('sha256', crypto.createHash('sha256').update('adtoken:' + process.env.BOT_TOKEN).digest()).update(`${tgId}:${network}:${t}`).digest('hex');
 
-// Play → Ad Tasks. Each network has its own daily watch limit and MM$
-// reward per ad (50,000 MM$ = $1). Counters reset every day at Bangladesh midnight (bdTodayKey).
+// Play → Ad Tasks. Each network has its own daily watch limit and 🌸
+// reward per ad (50,000 🌸 = 1 GRAM). Counters reset every day at Bangladesh midnight (bdTodayKey).
 export const AD_NETWORKS = {   // reward / limit written here are the defaults; the admin panel (📺 Ad Rewards) can override them live
   gigapub:       { label: 'GigaPub Ads',        limit: 5,  reward: 10 },
   adsgram_init:  { label: 'AdsGram Ads',        limit: 5,  reward: 10 },
 
-  // ===== Tasks → Daily ads (EDIT HERE: limit = times per day, reward = MM$ per ad) =====
+  // ===== Tasks → Daily ads (EDIT HERE: limit = times per day, reward = 🌸 per ad) =====
   // Adsgram Task block (task-56002): user completes an Adsgram task, no video view time needed.
   daily_adsgram_task: { label: 'Adsgram Task', limit: 10, reward: 40, minWatch: 3, noView: true, tokenMaxAge: 1800, s2s: true },
   // GigaPub rewarded ad
